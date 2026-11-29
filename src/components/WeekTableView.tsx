@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { DayPlan, MealSlot, isDeliveryMeal, isEatingOutMeal } from "@/hooks/useMealPlan";
+import { DayPlan, MealSlot, isEatingOutMeal, isLeftoversMeal } from "@/hooks/useMealPlan";
+import { EatingOutDetail } from "./EatingOutDetail";
 import { Meal } from "@/data/meals";
 import { Ingredient } from "@/data/food";
 import { MealPicker, PickerMode, PickerStep } from "./MealPicker";
@@ -128,6 +129,12 @@ function EditableCell({ meal, side, extras, note, isBaby, hasSideSlot, onPickMai
           </button>
         </div>
       </div>
+
+      {/* Qué comemos puntualmente (delivery/takeaway/restaurante) */}
+      {!canAddMore && <EatingOutDetail value={note} onChange={onChangeNote} />}
+      {isLeftoversMeal(meal) && note && (
+        <p className="text-xs leading-tight break-words text-muted-foreground">{note}</p>
+      )}
 
       {/* Side — same visual level, shown only when set */}
       {hasSideSlot && side && (

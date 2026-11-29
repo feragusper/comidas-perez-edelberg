@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { usePlanRules } from "@/hooks/usePlanRules";
 import { suggestedLabel } from "@/lib/planRules";
-import { DayPlan, MealSlot, isDeliveryMeal, isTakeawayMeal, isRestaurantMeal, isEatingOutMeal } from "@/hooks/useMealPlan";
+import { DayPlan, MealSlot, isDeliveryMeal, isTakeawayMeal, isRestaurantMeal, isEatingOutMeal, isLeftoversMeal } from "@/hooks/useMealPlan";
+import { EatingOutDetail } from "./EatingOutDetail";
 import { Meal, BabySafety } from "@/data/meals";
 import { Ingredient } from "@/data/food";
 import { normalizePantryName } from "@/hooks/usePantry";
@@ -187,6 +188,12 @@ function MealDisplay({
           <Trash2 size={11} />
         </button>
       </div>
+
+      {/* Qué comemos puntualmente (delivery/takeaway/restaurante) */}
+      {isEatingOut && <EatingOutDetail value={note} onChange={onChangeNote} />}
+      {isLeftoversMeal(meal) && note && (
+        <p className="text-xs text-foreground pl-1">{note}</p>
+      )}
 
       {/* Eating-out notes */}
       {isDelivery && (

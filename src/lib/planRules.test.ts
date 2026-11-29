@@ -63,6 +63,18 @@ describe("applyPlanRules", () => {
     expect(out[1].lunch?.id).toBe("picante");
   });
 
+  it("delivery leftovers carry what was ordered; restaurant leaves nothing", () => {
+    const p = [
+      day({ dinner: meal("delivery"), dinnerNote: "Sushi" }),
+      day({ dinner: meal("restaurante"), dinnerNote: "Parrilla" }),
+      day({}),
+    ];
+    const out = applyPlanRules(p, null, DEFAULT_PLAN_RULES);
+    expect(out[1].lunch?.id).toBe("delivery-sobras");
+    expect(out[1].lunchNote).toBe("Sushi");
+    expect(out[2].lunch).toBeNull();
+  });
+
   it("Monday lunch inherits previous week's Sunday dinner", () => {
     const sunday = { dinner: pasta, dinnerSide: null, dinnerExtras: [], dinnerNote: "" };
     const out = applyPlanRules([day({ dinner: pollo })], sunday, DEFAULT_PLAN_RULES);

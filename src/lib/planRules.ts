@@ -60,8 +60,10 @@ const isId = (meal: Meal | null, id: string) => meal?.id === id;
 function adultCarry(d: DinnerFields | null): Food {
   const dinner = d?.dinner ?? null;
   if (!dinner) return EMPTY;
-  if (isId(dinner, "delivery")) return { ...EMPTY, meal: DELIVERY_LEFTOVERS };
-  if (isId(dinner, "takeaway")) return { ...EMPTY, meal: TAKEAWAY_LEFTOVERS };
+  // Las sobras heredan el detalle de lo que se pidió (ej. "sushi").
+  const note = d?.dinnerNote ?? "";
+  if (isId(dinner, "delivery")) return { ...EMPTY, meal: DELIVERY_LEFTOVERS, note };
+  if (isId(dinner, "takeaway")) return { ...EMPTY, meal: TAKEAWAY_LEFTOVERS, note };
   if (isId(dinner, "restaurante")) return EMPTY;
   return { meal: dinner, side: d?.dinnerSide ?? null, extras: d?.dinnerExtras ?? [], note: d?.dinnerNote ?? "" };
 }

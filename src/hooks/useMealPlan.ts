@@ -62,6 +62,11 @@ export function isEatingOutMeal(meal: Meal | null): boolean {
   return isDeliveryMeal(meal) || isTakeawayMeal(meal) || isRestaurantMeal(meal);
 }
 
+/** Helper: sobras de un delivery/takeaway (sugeridas al almuerzo del día siguiente). */
+export function isLeftoversMeal(meal: Meal | null): boolean {
+  return meal?.id === "delivery-sobras" || meal?.id === "takeaway-sobras";
+}
+
 /** Helper: meal that produces leftovers for next day's lunch. */
 export function hasLeftovers(meal: Meal | null): boolean {
   return isDeliveryMeal(meal) || isTakeawayMeal(meal);
@@ -388,31 +393,38 @@ export function useMealPlan(weekKey: WeekKey) {
     } as Partial<DayPlan>;
   };
 
+  /** Al cambiar la comida de un slot, el detalle ("qué comemos") deja de aplicar. */
+  const noteReset = (i: number, mealKey: keyof DayPlan, noteKey: keyof DayPlan, meal: Meal | null): Partial<DayPlan> => {
+    const current = planWithLunchRef.current[i]?.[mealKey] as Meal | null | undefined;
+    return current?.id === meal?.id ? {} : ({ [noteKey]: "" } as Partial<DayPlan>);
+  };
+
   const setDinner = (i: number, meal: Meal | null) => {
+    const reset = noteReset(i, "dinner", "dinnerNote", meal);
     // When setting eating-out meal or clearing, drop side + extras
     if (!meal || isEatingOutMeal(meal)) {
-      update(i, { dinner: meal, dinnerSide: null, dinnerExtras: [] });
+      update(i, { dinner: meal, dinnerSide: null, dinnerExtras: [], ...reset });
     } else {
-      update(i, { dinner: meal });
+      update(i, { dinner: meal, ...reset });
     }
   };
   const setDinnerSide = (i: number, meal: Meal | null) => update(i, { dinnerSide: meal });
   const setDinnerNote = (i: number, note: string) => update(i, { dinnerNote: note });
-  const setLunch = (i: number, meal: Meal | null) => update(i, { lunch: meal, ...(meal ? {} : { lunchExtras: [] }), lunchOverridden: true, lunchHidden: false });
+  const setLunch = (i: number, meal: Meal | null) => update(i, { ...noteReset(i, "lunch", "lunchNote", meal), lunch: meal, ...(meal ? {} : { lunchExtras: [] }), lunchOverridden: true, lunchHidden: false });
   const setLunchSide = (i: number, meal: Meal | null) =>
     update(i, materialize(i, "lunchOverridden", "lunch", "lunchSide", "lunchNote", "lunchExtras", { lunchSide: meal }));
   const setLunchNote = (i: number, note: string) =>
     update(i, materialize(i, "lunchOverridden", "lunch", "lunchSide", "lunchNote", "lunchExtras", { lunchNote: note }));
   const hideLunch = (i: number) => update(i, { lunchHidden: true });
   const resetLunch = (i: number) => update(i, { lunch: null, lunchSide: null, lunchExtras: [], lunchOverridden: false, lunchHidden: false, lunchNote: "" });
-  const setBabyDinner = (i: number, meal: Meal | null) => update(i, { babyDinner: meal, ...(meal ? {} : { babyDinnerExtras: [] }), babyDinnerOverridden: true, babyDinnerHidden: false });
+  const setBabyDinner = (i: number, meal: Meal | null) => update(i, { ...noteReset(i, "babyDinner", "babyDinnerNote", meal), babyDinner: meal, ...(meal ? {} : { babyDinnerExtras: [] }), babyDinnerOverridden: true, babyDinnerHidden: false });
   const setBabyDinnerSide = (i: number, meal: Meal | null) =>
     update(i, materialize(i, "babyDinnerOverridden", "babyDinner", "babyDinnerSide", "babyDinnerNote", "babyDinnerExtras", { babyDinnerSide: meal }));
   const setBabyDinnerNote = (i: number, note: string) =>
     update(i, materialize(i, "babyDinnerOverridden", "babyDinner", "babyDinnerSide", "babyDinnerNote", "babyDinnerExtras", { babyDinnerNote: note }));
   const hideBabyDinner = (i: number) => update(i, { babyDinnerHidden: true });
   const resetBabyDinner = (i: number) => update(i, { babyDinner: null, babyDinnerSide: null, babyDinnerExtras: [], babyDinnerNote: "", babyDinnerOverridden: false, babyDinnerHidden: false });
-  const setBabyLunch = (i: number, meal: Meal | null) => update(i, { babyLunch: meal, ...(meal ? {} : { babyLunchExtras: [] }), babyLunchOverridden: true, babyLunchHidden: false });
+  const setBabyLunch = (i: number, meal: Meal | null) => update(i, { ...noteReset(i, "babyLunch", "babyLunchNote", meal), babyLunch: meal, ...(meal ? {} : { babyLunchExtras: [] }), babyLunchOverridden: true, babyLunchHidden: false });
   const setBabyLunchSide = (i: number, meal: Meal | null) =>
     update(i, materialize(i, "babyLunchOverridden", "babyLunch", "babyLunchSide", "babyLunchNote", "babyLunchExtras", { babyLunchSide: meal }));
   const setBabyLunchNote = (i: number, note: string) =>

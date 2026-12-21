@@ -30,6 +30,25 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          env: string
+          settings: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          env: string
+          settings?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          env?: string
+          settings?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       custom_meals: {
         Row: {
           baby_note: string | null

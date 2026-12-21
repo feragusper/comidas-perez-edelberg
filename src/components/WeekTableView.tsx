@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePlanRules } from "@/hooks/usePlanRules";
 import { DayPlan, MealSlot, isEatingOutMeal, isLeftoversMeal } from "@/hooks/useMealPlan";
 import { EatingOutDetail } from "./EatingOutDetail";
 import { Meal } from "@/data/meals";
@@ -197,6 +198,11 @@ export function WeekTableView({
   onAddExtra, onSetExtra, onRemoveExtra,
   onRemoveMain,
 }: WeekTableViewProps) {
+  const { rules: planRules } = usePlanRules();
+  // Desayuno/merienda se pueden ocultar desde Ajustes; lo ya cargado no se borra.
+  const visibleRows = ROWS.filter(
+    (r) => (r.slot !== "breakfast" || planRules.showBreakfast) && (r.slot !== "snack" || planRules.showSnack)
+  );
   const [pickerDay, setPickerDay] = useState<number | null>(null);
   const [pickerSlot, setPickerSlot] = useState<SlotKey | null>(null);
   const [pickerStep, setPickerStep] = useState<PickerStep>("main");
@@ -314,7 +320,7 @@ export function WeekTableView({
             </tr>
           </thead>
           <tbody>
-            {ROWS.map((row) => (
+            {visibleRows.map((row) => (
               <tr key={row.slot}>
                 <td className="sticky left-0 z-10 px-1 py-3 md:px-3 md:py-2 border-r border-b border-border bg-muted md:bg-muted/60">
                   <div className="flex items-center justify-center md:justify-start gap-1">

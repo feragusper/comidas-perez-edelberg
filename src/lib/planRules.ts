@@ -17,12 +17,18 @@ export interface PlanRules {
   babyLunch: Extract<RuleSource, "prevDinner" | "none">;
   /** Cena de Nico. */
   babyDinner: RuleSource;
+  /** Mostrar el slot de desayuno en el menú. Ocultarlo no borra lo ya cargado. */
+  showBreakfast: boolean;
+  /** Mostrar el slot de merienda en el menú. Ocultarlo no borra lo ya cargado. */
+  showSnack: boolean;
 }
 
 export const DEFAULT_PLAN_RULES: PlanRules = {
   lunch: "prevDinner",
   babyLunch: "prevDinner",
   babyDinner: "sameDinner",
+  showBreakfast: true,
+  showSnack: true,
 };
 
 /** Mezcla lo guardado con los defaults, descartando valores desconocidos. */
@@ -34,6 +40,8 @@ export function normalizePlanRules(raw: unknown): PlanRules {
     lunch: pick(r.lunch, ["prevDinner", "none"] as const, DEFAULT_PLAN_RULES.lunch),
     babyLunch: pick(r.babyLunch, ["prevDinner", "none"] as const, DEFAULT_PLAN_RULES.babyLunch),
     babyDinner: pick(r.babyDinner, ["prevDinner", "sameDinner", "none"] as const, DEFAULT_PLAN_RULES.babyDinner),
+    showBreakfast: typeof r.showBreakfast === "boolean" ? r.showBreakfast : DEFAULT_PLAN_RULES.showBreakfast,
+    showSnack: typeof r.showSnack === "boolean" ? r.showSnack : DEFAULT_PLAN_RULES.showSnack,
   };
 }
 

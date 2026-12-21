@@ -1,6 +1,7 @@
 import { TopNav } from "@/components/TopNav";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { usePlanRules } from "@/hooks/usePlanRules";
 import type { PlanRules } from "@/lib/planRules";
 import { toast } from "@/hooks/use-toast";
@@ -12,6 +13,13 @@ interface RuleDef<K extends keyof PlanRules> {
   description: string;
   options: { value: PlanRules[K]; label: string }[];
 }
+
+type SlotToggleKey = "showBreakfast" | "showSnack";
+
+const SLOT_TOGGLES: { key: SlotToggleKey; label: string }[] = [
+  { key: "showBreakfast", label: "Desayuno · Nico" },
+  { key: "showSnack", label: "Merienda · Nico" },
+];
 
 const RULES: [RuleDef<"lunch">, RuleDef<"babyLunch">, RuleDef<"babyDinner">] = [
   {
@@ -65,15 +73,31 @@ export default function Settings() {
             Ajustes {saving && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Reglas que completan el menú automáticamente. Los cambios aplican a todas las semanas
-            en los lugares que no editaste a mano.
+            Qué comidas mostrar y reglas que completan el menú automáticamente. Las reglas aplican
+            a todas las semanas en los lugares que no editaste a mano.
           </p>
         </header>
 
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="animate-spin text-muted-foreground" /></div>
         ) : (
-          RULES.map((rule) => (
+          <>
+          <section className="rounded-lg border border-border bg-card p-4 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Comidas que se muestran</h2>
+              <p className="text-xs text-muted-foreground">
+                Ocultar una comida no borra lo que ya estaba cargado: vuelve a aparecer al activarla
+                y sigue contando en los reportes.
+              </p>
+            </div>
+            {SLOT_TOGGLES.map((t) => (
+              <div key={t.key} className="flex items-center justify-between gap-2 min-h-[36px]">
+                <Label htmlFor={t.key} className="font-normal cursor-pointer">{t.label}</Label>
+                <Switch id={t.key} checked={rules[t.key]} onCheckedChange={(v) => change(t.key, v)} />
+              </div>
+            ))}
+          </section>
+          {RULES.map((rule) => (
             <section key={rule.key} className="rounded-lg border border-border bg-card p-4 space-y-3">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">{rule.title}</h2>
@@ -95,7 +119,8 @@ export default function Settings() {
                 })}
               </RadioGroup>
             </section>
-          ))
+          ))}
+          </>
         )}
       </main>
     </div>

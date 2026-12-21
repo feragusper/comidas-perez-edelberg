@@ -380,29 +380,31 @@ export function DayCard({
         {expanded && (
           <div className="p-4 space-y-3">
             {/* ── BREAKFAST ── */}
-            <SimpleMealSlot
-              label="Desayuno · Nico"
-              accent="text-foreground"
-              bgClass="bg-muted/40"
-              borderClass="border-border"
-              meal={dayPlan.breakfast}
-              note={dayPlan.breakfastNote}
-              onPickMain={() => openMainPicker("breakfast")}
-              onChangeNote={onSetBreakfastNote}
-              onRemove={() => onRemoveMain("breakfast")}
-              droppableId={`${dayIndex}-breakfast`}
-              inPantry={inPantry}
-              dayIndex={dayIndex}
-              extras={
-                <ExtraItems
-                  extras={dayPlan.breakfastExtras ?? []}
-                  onEdit={(idx) => openExtraPicker("breakfast", idx)}
-                  onRemove={(idx) => onRemoveExtra("breakfast", idx)}
-                  onAdd={() => openExtraPicker("breakfast", null)}
-                  inPantry={inPantry}
-                />
-              }
-            />
+            {planRules.showBreakfast && (
+              <SimpleMealSlot
+                label="Desayuno · Nico"
+                accent="text-foreground"
+                bgClass="bg-muted/40"
+                borderClass="border-border"
+                meal={dayPlan.breakfast}
+                note={dayPlan.breakfastNote}
+                onPickMain={() => openMainPicker("breakfast")}
+                onChangeNote={onSetBreakfastNote}
+                onRemove={() => onRemoveMain("breakfast")}
+                droppableId={`${dayIndex}-breakfast`}
+                inPantry={inPantry}
+                dayIndex={dayIndex}
+                extras={
+                  <ExtraItems
+                    extras={dayPlan.breakfastExtras ?? []}
+                    onEdit={(idx) => openExtraPicker("breakfast", idx)}
+                    onRemove={(idx) => onRemoveExtra("breakfast", idx)}
+                    onAdd={() => openExtraPicker("breakfast", null)}
+                    inPantry={inPantry}
+                  />
+                }
+              />
+            )}
 
             {/* ── LUNCH ── */}
             <div className="rounded-lg bg-muted/40 p-3 border border-border space-y-3">
@@ -488,29 +490,31 @@ export function DayCard({
             </div>
 
             {/* ── SNACK ── */}
-            <SimpleMealSlot
-              label="Merienda · Nico"
-              accent="text-foreground"
-              bgClass="bg-muted/40"
-              borderClass="border-border"
-              meal={dayPlan.snack}
-              note={dayPlan.snackNote}
-              onPickMain={() => openMainPicker("snack")}
-              onChangeNote={onSetSnackNote}
-              onRemove={() => onRemoveMain("snack")}
-              droppableId={`${dayIndex}-snack`}
-              inPantry={inPantry}
-              dayIndex={dayIndex}
-              extras={
-                <ExtraItems
-                  extras={dayPlan.snackExtras ?? []}
-                  onEdit={(idx) => openExtraPicker("snack", idx)}
-                  onRemove={(idx) => onRemoveExtra("snack", idx)}
-                  onAdd={() => openExtraPicker("snack", null)}
-                  inPantry={inPantry}
-                />
-              }
-            />
+            {planRules.showSnack && (
+              <SimpleMealSlot
+                label="Merienda · Nico"
+                accent="text-foreground"
+                bgClass="bg-muted/40"
+                borderClass="border-border"
+                meal={dayPlan.snack}
+                note={dayPlan.snackNote}
+                onPickMain={() => openMainPicker("snack")}
+                onChangeNote={onSetSnackNote}
+                onRemove={() => onRemoveMain("snack")}
+                droppableId={`${dayIndex}-snack`}
+                inPantry={inPantry}
+                dayIndex={dayIndex}
+                extras={
+                  <ExtraItems
+                    extras={dayPlan.snackExtras ?? []}
+                    onEdit={(idx) => openExtraPicker("snack", idx)}
+                    onRemove={(idx) => onRemoveExtra("snack", idx)}
+                    onAdd={() => openExtraPicker("snack", null)}
+                    inPantry={inPantry}
+                  />
+                }
+              />
+            )}
 
             {/* ── DINNER ── */}
             <div className="rounded-lg bg-muted/40 p-3 border border-border space-y-3">

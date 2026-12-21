@@ -41,7 +41,7 @@ describe("applyPlanRules", () => {
   });
 
   it("rules turned off suggest nothing", () => {
-    const rules: PlanRules = { lunch: "none", babyLunch: "none", babyDinner: "none" };
+    const rules: PlanRules = { ...DEFAULT_PLAN_RULES, lunch: "none", babyLunch: "none", babyDinner: "none" };
     const out = applyPlanRules(plan, null, rules);
     expect(out[1].lunch).toBeNull();
     expect(out[1].babyLunch).toBeNull();
@@ -86,5 +86,6 @@ describe("normalizePlanRules", () => {
   it("falls back to defaults for missing or unknown values", () => {
     expect(normalizePlanRules(undefined)).toEqual(DEFAULT_PLAN_RULES);
     expect(normalizePlanRules({ babyDinner: "bogus", lunch: "none" })).toEqual({ ...DEFAULT_PLAN_RULES, lunch: "none" });
+    expect(normalizePlanRules({ showBreakfast: false, showSnack: "nope" })).toEqual({ ...DEFAULT_PLAN_RULES, showBreakfast: false });
   });
 });

@@ -3,6 +3,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePlanRules } from "@/hooks/usePlanRules";
+import { useStorePrefs } from "@/hooks/useStorePrefs";
+import { useStoreSyncs } from "@/hooks/useProductSearch";
+import { STORES, type StoreId } from "@/lib/stores";
+import { format } from "date-fns";
 import type { PlanRules } from "@/lib/planRules";
 import { toast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
@@ -64,6 +68,17 @@ export default function Settings() {
     }
   };
 
+  const { prefs, savePrefs } = useStorePrefs();
+  const syncs = useStoreSyncs();
+  const toggleStore = async (id: StoreId, on: boolean) => {
+    try {
+      await savePrefs({ ...prefs, [id]: on });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "No se pudo guardar el cambio", variant: "destructive" });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <TopNav />
@@ -73,8 +88,8 @@ export default function Settings() {
             Ajustes {saving && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Qué comidas mostrar y reglas que completan el menú automáticamente. Las reglas aplican
-            a todas las semanas en los lugares que no editaste a mano.
+            Qué comidas mostrar, reglas que completan el menú automáticamente y supermercados. Las
+            reglas aplican a todas las semanas en los lugares que no editaste a mano.
           </p>
         </header>
 
@@ -120,6 +135,25 @@ export default function Settings() {
               </RadioGroup>
             </section>
           ))}
+          <section className="rounded-lg border border-border bg-card p-4 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Supermercados</h2>
+              <p className="text-xs text-muted-foreground">De cuáles mostrar productos y precios en la lista del súper.</p>
+            </div>
+            {STORES.map((s) => (
+              <div key={s.id} className="flex items-center justify-between gap-2 min-h-[36px]">
+                <Label htmlFor={`store-${s.id}`} className="font-normal cursor-pointer">
+                  {s.label}
+                  <span className="block pt-0.5 text-xs text-muted-foreground">
+                    {syncs[s.id]
+                      ? `${syncs[s.id].count.toLocaleString("es-ES")} productos · actualizado el ${format(syncs[s.id].syncedAt, "dd/MM/yyyy")}`
+                      : "Todavía sin precios cargados"}
+                  </span>
+                </Label>
+                <Switch id={`store-${s.id}`} checked={prefs[s.id]} onCheckedChange={(v) => toggleStore(s.id, v)} />
+              </div>
+            ))}
+          </section>
           </>
         )}
       </main>

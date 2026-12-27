@@ -1,1 +1,5 @@
 project_id = "jwlqfowduauidtiagqct"
+
+# Called by the price sync jobs, which authenticate with their own SYNC_TOKEN.
+[functions.sync-products]
+verify_jwt = false

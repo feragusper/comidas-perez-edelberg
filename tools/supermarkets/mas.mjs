@@ -34,7 +34,6 @@ export function parsePage(html, category) {
       const attr = (name) => decode(card.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? "");
       const perUnit = card.match(/([\d.,]+)\s*€\s*<span[^>]*>\s*\/\s*([^<]+?)\s*<\/span>\s*<\/span><\/div>/);
       return {
-        store: "mas",
         id: attr("data-sku"),
         name: attr("data-name"),
         category,
@@ -42,7 +41,6 @@ export function parsePage(html, category) {
         url: attr("data-url"),
         price: Number(card.match(/data-price-amount="([\d.]+)"\s*data-price-type="finalPrice"/)?.[1] ?? NaN),
         unitPrice: perUnit ? unitPrice(parseEuro(perUnit[1]), perUnit[2]) : null,
-        rawUnit: perUnit?.[2] ?? null,
       };
     })
     .filter((p) => p.id && p.name);

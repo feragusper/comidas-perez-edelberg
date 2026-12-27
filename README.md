@@ -20,9 +20,9 @@ from what's missing.
 | **Weekly menu** | `/` | Plan dinner, breakfast and snack for the week, honoring the family rules. Mixes history with AI suggestions. Drag & drop reordering, week navigation. |
 | **My meals** | `/mis-comidas` | Personal meal catalog: name, emoji icon, ingredients, tags (keto, etc.), sorting by usage. |
 | **Don Bacilio** (pantry) | `/don-bacilio` | Track what's at home; ask the AI what to cook from it. |
-| **Shopping** | `/super` | Shopping list generated from the menu, grouped by category, with checkoff and copy-to-clipboard. |
+| **Shopping** | `/super` | Shopping list generated from the menu, grouped by category, with checkoff and copy-to-clipboard. Product search with photos and price per kg/l across supermarkets. |
 | **Reports** | `/reportes` | Usage analytics: most-used meals, keto ratio, weekly trends (charts). |
-| **Settings** | `/ajustes` | Toggle the planning rules that auto-fill slots (our lunch = previous dinner, Nico's lunch/dinner source). Stored per env in `app_settings`. |
+| **Settings** | `/ajustes` | Toggle the planning rules that auto-fill slots (our lunch = previous dinner, Nico's lunch/dinner source) and the supermarkets to search. Stored per env in `app_settings`. |
 | **Auth** | `/auth` | Email/Google login (allow-list gated). |
 
 > `/normalizar` is a temporary internal tool used to migrate legacy meals to the
@@ -63,7 +63,7 @@ Supabase **edge functions** behind the Lovable AI Gateway.
   (`stage_`/`prod_` in `meal_plan.week_key` and `pantry.env`). `localhost` counts
   as stage.
 
-Main tables: `meals`, `ingredients`, `custom_meals`, `meal_plan`, `pantry`, `app_settings`,
+Main tables: `meals`, `ingredients`, `custom_meals`, `meal_plan`, `pantry`, `app_settings`, `products`, `store_syncs`,
 `allowed_emails` (+ `is_allowed_user()` for access control).
 
 ### Edge functions (`supabase/functions/`)
@@ -73,6 +73,7 @@ Main tables: `meals`, `ingredients`, `custom_meals`, `meal_plan`, `pantry`, `app
 - `suggest-ingredients-for-meal` — ingredient suggestions for a meal
 - `autocomplete-week` — fill a whole week from history + AI
 - `generate-shopping-list` — build the shopping list from the plan
+- `sync-products` — receives supermarket catalogs from the sync jobs (see `tools/supermarkets/`)
 
 All AI calls go through the Lovable AI Gateway (`ai.gateway.lovable.dev`) using
 `google/gemini-3-flash-preview`, with rate-limit and credit handling.

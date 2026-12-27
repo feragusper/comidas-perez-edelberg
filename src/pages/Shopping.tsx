@@ -15,7 +15,10 @@ import { parseTag, categoryOf } from "@/data/foodTaxonomy";
 import { currentWeekKey, todayDayIndex, isStageEnv, weekKeyLabel } from "@/lib/env";
 import { MealPicker } from "@/components/MealPicker";
 import { PhotoImportWizard } from "@/components/PhotoImportWizard";
-import { ClipboardCopy, RotateCcw, CheckCheck, Warehouse, Plus, X, Camera, Loader2, PackagePlus } from "lucide-react";
+import { ProductSearch, ProductThumb } from "@/components/ProductSearch";
+import { formatPrice, formatUnitPrice, type Product } from "@/lib/productSearch";
+import { storeLabel } from "@/lib/stores";
+import { ClipboardCopy, RotateCcw, CheckCheck, Warehouse, Plus, X, Camera, Loader2, PackagePlus, Search, Tag } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +28,8 @@ interface ShoppingIngredient {
   emoji: string;
   category: string;
   sources: string[];
+  /** Producto concreto de un súper, si se eligió uno. */
+  product?: Product;
 }
 
 const STORAGE_KEY = "shopping_list_v2";
@@ -41,7 +46,11 @@ interface ManualItem {
   id: string;
   name: string;
   emoji: string;
+  /** Producto elegido en el buscador, con el precio que tenía al agregarlo. */
+  product?: Product;
 }
+
+const productItemId = (p: Product) => `product:${p.store}:${p.product_id}`;
 
 interface StoredManual {
   weekKey: string;
@@ -232,7 +241,7 @@ export default function Shopping() {
     const acc = new Map<string, ShoppingIngredient>();
     let count = 0;
 
-    const addIngredientEntry = (id: string, fallbackName: string, fallbackEmoji: string, source: string) => {
+    const addIngredientEntry = (id: string, fallbackName: string, fallbackEmoji: string, source: string, product?: Product) => {
       const ing = ingredientById.get(id);
       const existing = acc.get(id);
       if (existing) {
@@ -247,6 +256,7 @@ export default function Shopping() {
         emoji: ing?.emoji ?? fallbackEmoji,
         category: cat,
         sources: [source],
+        product,
       });
     };
 
@@ -285,7 +295,7 @@ export default function Shopping() {
     }
 
     // Ingredientes agregados a mano (una comida se expandió a sus ingredientes al elegirla).
-    for (const m of manual) addIngredientEntry(m.id, m.name, m.emoji, MANUAL_SOURCE);
+    for (const m of manual) addIngredientEntry(m.id, m.name, m.emoji, MANUAL_SOURCE, m.product);
 
     return {
       list: Array.from(acc.values()),
@@ -379,6 +389,14 @@ export default function Shopping() {
 
   const removeManual = (id: string) => {
     setManual((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  // Buscador de productos: `query` presente = comparar precios de un ítem de la lista.
+  const [productSearch, setProductSearch] = useState<{ query?: string } | null>(null);
+  const addProduct = (p: Product) => {
+    const id = productItemId(p);
+    setManual((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, { id, name: p.name, emoji: "🛒", product: p }]));
+    toast({ title: "Agregado a la lista" });
   };
 
   const [freeText, setFreeText] = useState("");
@@ -500,6 +518,10 @@ export default function Shopping() {
           )}
         </Button>
 
+        <Button variant="outline" className="w-full mb-3" onClick={() => setProductSearch({})}>
+          <Search size={16} className="mr-1.5" /> Buscar productos y precios
+        </Button>
+
         <Button variant="outline" className="w-full mb-3" onClick={() => setPickerOpen(true)}>
           <Plus size={16} className="mr-1" /> Agregar del catálogo
         </Button>
@@ -529,6 +551,15 @@ export default function Shopping() {
             onSelect={(food) => addManual(food)}
             onClose={() => setPickerOpen(false)}
             title="Agregar a la lista"
+          />
+        )}
+
+        {productSearch && (
+          <ProductSearch
+            initialQuery={productSearch.query}
+            onAdd={productSearch.query ? undefined : addProduct}
+            isAdded={(p) => manualIds.has(productItemId(p))}
+            onClose={() => setProductSearch(null)}
           />
         )}
 
@@ -611,7 +642,11 @@ export default function Shopping() {
                               aria-label="Ya tengo"
                               className="mt-0.5"
                             />
-                            <span className="text-lg shrink-0">{it.emoji}</span>
+                            {it.product ? (
+                              <ProductThumb src={it.product.image_url} className="h-9 w-9 shrink-0" />
+                            ) : (
+                              <span className="text-lg shrink-0">{it.emoji}</span>
+                            )}
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-foreground truncate">
                                 {it.name}
@@ -621,12 +656,29 @@ export default function Shopping() {
                                   </span>
                                 )}
                               </p>
+                              {it.product && (
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  {[storeLabel(it.product.store), formatPrice(it.product.price), formatUnitPrice(it.product)]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </p>
+                              )}
                               {it.sources.length > 0 && (
                                 <p className="text-[11px] text-muted-foreground/80 mt-0.5 italic">
                                   {it.sources.join(" · ")}
                                 </p>
                               )}
                             </div>
+                            {!it.product && !got && (
+                              <button
+                                onClick={() => setProductSearch({ query: it.name })}
+                                className="shrink-0 p-1.5 rounded-full border border-border text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-colors"
+                                title="Comparar precios"
+                                aria-label={`Comparar precios de ${it.name}`}
+                              >
+                                <Tag size={12} />
+                              </button>
+                            )}
                             {!inPantry && (
                               <button
                                 onClick={() => buy(it)}

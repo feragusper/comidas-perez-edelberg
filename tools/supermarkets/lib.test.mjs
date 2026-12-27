@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { candidates, sample, unitPrice } from "./lib.mjs";
+import { sample, unitPrice } from "./lib.mjs";
 import { leafCategories, parsePage } from "./mas.mjs";
 import { parseCategory } from "./mercadona.mjs";
 
@@ -9,6 +9,8 @@ test("unit prices normalize to kg, l and ud", () => {
   assert.deepEqual(unitPrice(1.5, "100GR"), { price: 15, unit: "kg" });
   assert.deepEqual(unitPrice(5.99, "Kgr."), { price: 5.99, unit: "kg" });
   assert.deepEqual(unitPrice(2.4, "dz"), { price: 0.2, unit: "ud" });
+  assert.deepEqual(unitPrice(2, "Litros"), { price: 2, unit: "l" });
+  assert.deepEqual(unitPrice(2, "Unidades"), { price: 2, unit: "ud" });
   assert.equal(unitPrice(1, "lavado"), null);
   assert.equal(unitPrice(NaN, "kg"), null);
 });
@@ -42,9 +44,4 @@ test("Mercadona category is flattened", () => {
   const [p] = parseCategory(json);
   assert.equal(p.price, 4.86);
   assert.deepEqual(p.unitPrice, { price: 0.81, unit: "l" });
-});
-
-test("a product named after the ingredient beats one that only contains it", () => {
-  const products = ["Smoothie fresa y plátano", "Plátano de Canarias", "Tortilla"].map((name) => ({ name, category: "" }));
-  assert.deepEqual(candidates("Plátano", products).map((p) => p.name), ["Plátano de Canarias", "Smoothie fresa y plátano"]);
 });

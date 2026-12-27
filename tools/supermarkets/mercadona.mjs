@@ -9,7 +9,6 @@ export function parseCategory(json) {
     (sub.products ?? []).map((p) => {
       const pi = p.price_instructions;
       return {
-        store: "mercadona",
         id: p.id,
         name: p.display_name,
         category: `${json.name} ${sub.name}`,
@@ -17,7 +16,6 @@ export function parseCategory(json) {
         url: p.share_url,
         price: Number(pi.unit_price),
         unitPrice: unitPrice(Number(pi.reference_price), pi.reference_format),
-        rawUnit: pi.reference_format,
       };
     }),
   );

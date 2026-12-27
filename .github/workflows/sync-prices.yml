@@ -1,0 +1,35 @@
+name: Sync supermarket prices
+
+# Mercadona only: Supermercados MAS refuses GitHub's servers, so it syncs from the Mac
+# (see tools/supermarkets/README.md).
+on:
+  schedule:
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-prices
+  cancel-in-progress: false
+
+jobs:
+  mercadona:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+      MERCADONA_WH: ${{ secrets.MERCADONA_WH }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Sync Mercadona
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::warning::SYNC_TOKEN secret is not set, skipping the sync"
+            exit 0
+          fi
+          node --env-file=.env tools/supermarkets/sync.mjs mercadona

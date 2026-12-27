@@ -30,6 +30,7 @@ and only if the new catalog has at least half as many products as the previous o
 ## Adding a store
 
 Write a reader returning `{ products, pages, truncated }`, then register it in `sync.mjs`,
-`STORES` in `supabase/functions/sync-products/handler.ts`, and `src/lib/stores.ts`.
+`STORES` in `supabase/functions/sync-products/handler.ts`, and `src/lib/stores.ts`. Map its
+categories to the shared aisles in `src/lib/departments.ts`; unmapped ones only show up in search.
 
 Tests: `node --test tools/supermarkets/lib.test.mjs`

@@ -32,9 +32,9 @@ test("MAS card yields price, price per litre and photo", () => {
   assert.equal(p.image, "https://assets/x.jpg");
 });
 
-test("MAS leaves skip products, parents and non-food", () => {
+test("MAS leaves skip products, parents and other sections", () => {
   const u = (path, extra = "") => `<url><loc>https://www.supermercadosmas.com/${path}</loc>${extra}</url>`;
-  const xml = [u("frutas/"), u("frutas/melones/"), u("frutas/melon-1kg/", "<image:image></image:image>"), u("hogar/pilas/")].join("");
+  const xml = [u("frutas/"), u("frutas/melones/"), u("frutas/melon-1kg/", "<image:image></image:image>"), u("ofertas/semana/")].join("");
   assert.deepEqual(leafCategories(xml), ["https://www.supermercadosmas.com/frutas/melones/"]);
 });
 

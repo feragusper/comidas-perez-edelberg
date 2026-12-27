@@ -56,5 +56,5 @@ EOF
 launchctl bootout "gui/$UID/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$UID" "$PLIST"
 launchctl kickstart "gui/$UID/$LABEL"
-echo "Scheduled for Mondays at 10:00. First sync started now (about 6 minutes)."
+echo "Scheduled for Mondays at 10:00. First sync started now (about 10 minutes)."
 echo "Log: $APP/sync.log"

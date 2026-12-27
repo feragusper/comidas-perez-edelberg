@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUnitPrice, queryAlternatives, rankProducts, stem, type Product } from "./productSearch";
+import { formatUnitPrice, queryAlternatives, rankProducts, similarProducts, sortProducts, stem, type Product } from "./productSearch";
 import { normalizeStorePrefs } from "./stores";
 
 const product = (name: string, unit_price: number | null = 1, unit: string | null = "kg", category = ""): Product => ({
@@ -51,4 +51,35 @@ it("formatea el precio por unidad", () => {
 it("los súper arrancan prendidos y respetan lo guardado", () => {
   expect(normalizeStorePrefs(undefined)).toEqual({ mercadona: true, mas: true });
   expect(normalizeStorePrefs({ mas: false, otro: true })).toEqual({ mercadona: true, mas: false });
+});
+
+it("en una búsqueda la comida va antes que lo que no es comida", () => {
+  const lotion = product("Leche corporal", 1, "l", "belleza-higiene/higiene-corporal/cremas-corporales");
+  const milk = product("Leche entera de vaca del norte", 2, "l", "lacteos-sustitutivos/leche/entera");
+  expect(names(rankProducts("leche", [lotion, milk]))[0]).toBe(milk.name);
+  expect(names(rankProducts("leche", [lotion, milk], "unitPrice"))).toEqual([milk.name]);
+});
+
+it("sortProducts ordena un pasillo por precio", () => {
+  const cheap = { ...product("A", 9), price: 1 };
+  const dear = { ...product("B", 2), price: 5 };
+  expect(names(sortProducts([dear, cheap], "price"))).toEqual(["A", "B"]);
+  expect(names(sortProducts([cheap, dear], "unitPrice"))).toEqual(["B", "A"]);
+});
+
+describe("similarProducts", () => {
+  const mas = (name: string, unit_price: number, unit = "l") => product(name, unit_price, unit, "lacteos-sustitutivos/leche/entera");
+  const mercadona = (name: string, unit_price: number): Product => ({
+    ...product(name, unit_price, "l", "Leche y bebidas vegetales Leche entera"), store: "mercadona",
+  });
+  const milk = mercadona("Leche semidesnatada Hacendado", 1);
+
+  it("trae los de todos los súper, del más barato al más caro, sin el propio", () => {
+    const r = similarProducts(milk, [milk, mas("Leche semidesnatada Puleva 1 l", 1.2), mercadona("Leche semidesnatada sin lactosa Hacendado", 0.9)]);
+    expect(names(r)).toEqual(["Leche semidesnatada sin lactosa Hacendado", "Leche semidesnatada Puleva 1 l"]);
+  });
+  it("descarta otra unidad, otra sección y otra cosa", () => {
+    const cream = product("Leche corporal", 0.1, "l", "belleza-higiene/higiene-corporal/cremas-corporales");
+    expect(similarProducts(milk, [mas("Leche en polvo", 0.1, "kg"), cream, mas("Batido de cacao", 0.1)])).toEqual([]);
+  });
 });

@@ -1,4 +1,5 @@
 import { normalizePantryName } from "@/hooks/usePantry";
+import { aisleOf } from "@/lib/departments";
 
 export interface Product {
   store: string;
@@ -12,7 +13,7 @@ export interface Product {
   unit: string | null;
 }
 
-export type ProductSort = "relevance" | "unitPrice";
+export type ProductSort = "relevance" | "unitPrice" | "price";
 
 export const MIN_QUERY_LENGTH = 3;
 
@@ -90,6 +91,38 @@ function matchOne(words: string[], name: string[], category: string[]): Match | 
   };
 }
 
+const byUnitPrice = (a: Product, b: Product) => (a.unit_price ?? Infinity) - (b.unit_price ?? Infinity) || 0;
+
+/**
+ * Alterna los súper respetando el orden dentro de cada uno, para que ninguno tape a los demás.
+ */
+export function interleaveStores(products: Product[]): Product[] {
+  const seen = new Map<string, number>();
+  return products
+    .map((product) => {
+      const position = seen.get(product.store) ?? 0;
+      seen.set(product.store, position + 1);
+      return { product, position };
+    })
+    .sort((a, b) => a.position - b.position)
+    .map((m) => m.product);
+}
+
+/** Ordena productos ya filtrados (un pasillo, o los resultados comparables de una búsqueda). */
+export function sortProducts(products: Product[], sort: ProductSort): Product[] {
+  if (sort === "relevance") return interleaveStores(products);
+  if (sort === "price") return [...products].sort((a, b) => a.price - b.price);
+  // €/kg y €/l no se comparan entre sí: primero la unidad más común.
+  const count = new Map<string | null, number>();
+  for (const p of products) count.set(p.unit, (count.get(p.unit) ?? 0) + (p.unit ? 1 : 0));
+  return [...products].sort(
+    (a, b) =>
+      count.get(b.unit)! - count.get(a.unit)! ||
+      (a.unit ?? "~").localeCompare(b.unit ?? "~") ||
+      byUnitPrice(a, b)
+  );
+}
+
 /** Ordena los resultados. Por precio, solo compara productos que son lo buscado. */
 export function rankProducts(query: string, products: Product[], sort: ProductSort = "relevance"): Product[] {
   const alternatives = queryAlternatives(query);
@@ -100,36 +133,49 @@ export function rankProducts(query: string, products: Product[], sort: ProductSo
       .map((words) => matchOne(words, name, category))
       .filter((m): m is Match => m !== null)
       .sort((a, b) => b.score - a.score)[0];
-    return best ? [{ product, ...best }] : [];
+    return best ? [{ product, ...best, food: aisleOf(product)?.department.food ?? true }] : [];
   });
-  const byUnitPrice = (a: Product, b: Product) => (a.unit_price ?? Infinity) - (b.unit_price ?? Infinity);
 
   if (sort === "relevance") {
-    matched.sort((a, b) => b.score - a.score || (byUnitPrice(a.product, b.product) || 0));
-    // Cada súper nombra distinto (MAS suma marca y tamaño), así que el puntaje solo vale
-    // dentro de cada uno: se intercalan para que ninguno tape a los demás.
-    const seen = new Map<string, number>();
-    return matched
-      .map(({ product }) => {
-        const position = seen.get(product.store) ?? 0;
-        seen.set(product.store, position + 1);
-        return { product, position };
-      })
-      .sort((a, b) => a.position - b.position)
-      .map((m) => m.product);
+    // "Leche" es primero la de tomar: la corporal queda después de toda la comida.
+    matched.sort((a, b) => Number(b.food) - Number(a.food) || b.score - a.score || byUnitPrice(a.product, b.product));
+    return interleaveStores(matched.map((m) => m.product));
   }
 
   const strong = matched.filter((m) => m.strong);
-  const comparable = (strong.length > 0 ? strong : matched).map((m) => m.product);
-  // €/kg y €/l no se comparan entre sí: primero la unidad más común.
-  const count = new Map<string | null, number>();
-  for (const p of comparable) count.set(p.unit, (count.get(p.unit) ?? 0) + (p.unit ? 1 : 0));
-  return comparable.sort(
-    (a, b) =>
-      count.get(b.unit)! - count.get(a.unit)! ||
-      (a.unit ?? "~").localeCompare(b.unit ?? "~") ||
-      (byUnitPrice(a, b) || 0)
-  );
+  const strongFood = strong.filter((m) => m.food);
+  const comparable = [strongFood, strong, matched].find((group) => group.length > 0) ?? [];
+  return sortProducts(comparable.map((m) => m.product), sort);
+}
+
+const SIZE_WORD = /^\d|^(g|gr|kg|l|ml|cl|ud|uds|pack|brik|botella|lata|bolsa|bandeja|tarrina)$/;
+const describingWords = (name: string) => [...new Set(tokenize(name).filter((w) => !SIZE_WORD.test(w)))];
+
+/**
+ * Alternativas a un producto dentro de su misma sección, de la más barata a la más cara por
+ * kg/L. Las palabras que usa un solo súper (sus marcas propias) no cuentan como parecido.
+ */
+export function similarProducts(product: Product, candidates: Product[], limit = 12): Product[] {
+  const aisle = aisleOf(product);
+  const pool = candidates
+    .filter((c) => aisleOf(c)?.section === aisle?.section && c.unit === product.unit && c.unit_price != null)
+    .map((c) => ({ product: c, words: describingWords(c.name) }));
+  const storesUsing = (word: string) => new Set(pool.filter((c) => c.words.includes(word)).map((c) => c.product.store)).size;
+  const stores = new Set(pool.map((c) => c.product.store)).size;
+
+  const [head, ...rest] = describingWords(product.name);
+  if (!head) return [];
+  const traits = rest.filter((w) => stores < 2 || storesUsing(w) > 1);
+  const scored = pool
+    .filter((c) => c.words[0] === head && !(c.product.store === product.store && c.product.product_id === product.product_id))
+    .map((c) => ({ product: c.product, shared: traits.filter((t) => c.words.includes(t)).length }));
+  const best = Math.max(0, ...scored.map((c) => c.shared));
+  return scored
+    .filter((c) => c.shared >= best - 1)
+    .sort((a, b) => b.shared - a.shared || byUnitPrice(a.product, b.product))
+    .slice(0, limit)
+    .map((c) => c.product)
+    .sort(byUnitPrice);
 }
 
 export const formatPrice = (n: number): string =>

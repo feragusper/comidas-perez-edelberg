@@ -8,6 +8,8 @@ import Reports from "./pages/Reports";
 import CustomMeals from "./pages/CustomMeals";
 import DonBacilio from "./pages/DonBacilio";
 import Shopping from "./pages/Shopping";
+import Catalog from "./pages/Catalog";
+import ProductDetail from "./pages/ProductDetail";
 import Auth from "./pages/Auth";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
@@ -30,6 +32,8 @@ const App = () => (
             <Route path="/mis-comidas" element={<ProtectedRoute><CustomMeals /></ProtectedRoute>} />
             <Route path="/don-bacilio" element={<ProtectedRoute><DonBacilio /></ProtectedRoute>} />
             <Route path="/super" element={<ProtectedRoute><Shopping /></ProtectedRoute>} />
+            <Route path="/super/productos" element={<ProtectedRoute><Catalog /></ProtectedRoute>} />
+            <Route path="/super/productos/:store/:productId" element={<ProtectedRoute><ProductDetail /></ProtectedRoute>} />
             <Route path="/ajustes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

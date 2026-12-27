@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { TopNav } from "@/components/TopNav";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,10 +16,12 @@ import { parseTag, categoryOf } from "@/data/foodTaxonomy";
 import { currentWeekKey, todayDayIndex, isStageEnv, weekKeyLabel } from "@/lib/env";
 import { MealPicker } from "@/components/MealPicker";
 import { PhotoImportWizard } from "@/components/PhotoImportWizard";
-import { ProductSearch, ProductThumb } from "@/components/ProductSearch";
+import { ProductThumb, QuantityStepper, productPath } from "@/components/catalog/ProductCard";
+import { ShopTabs } from "@/components/catalog/ShopTabs";
+import { useShoppingList, type ManualItem } from "@/hooks/useShoppingList";
 import { formatPrice, formatUnitPrice, type Product } from "@/lib/productSearch";
 import { storeLabel } from "@/lib/stores";
-import { ClipboardCopy, RotateCcw, CheckCheck, Warehouse, Plus, X, Camera, Loader2, PackagePlus, Search, Tag } from "lucide-react";
+import { ClipboardCopy, RotateCcw, CheckCheck, Warehouse, Plus, X, Camera, Loader2, PackagePlus, Tag } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -30,32 +33,10 @@ interface ShoppingIngredient {
   sources: string[];
   /** Producto concreto de un súper, si se eligió uno. */
   product?: Product;
+  quantity?: number;
 }
 
-const STORAGE_KEY = "shopping_list_v2";
-const MANUAL_KEY = "shopping_manual_v1";
 const MANUAL_SOURCE = "Agregado a mano";
-
-interface StoredHave {
-  weekKey: string;
-  have: Record<string, boolean>; // key = ingredient id
-}
-
-/** Ingrediente sumado a mano a la lista (no viene de una comida planificada). */
-interface ManualItem {
-  id: string;
-  name: string;
-  emoji: string;
-  /** Producto elegido en el buscador, con el precio que tenía al agregarlo. */
-  product?: Product;
-}
-
-const productItemId = (p: Product) => `product:${p.store}:${p.product_id}`;
-
-interface StoredManual {
-  weekKey: string;
-  items: ManualItem[];
-}
 
 function slotFoods(d: DayPlan): [string, Meal | null][] {
   return [
@@ -179,36 +160,7 @@ export default function Shopping() {
     return () => { cancelled = true; };
   }, [weekKey]);
 
-  const [have, setHave] = useState<Record<string, boolean>>({});
-
-  // Load saved "ya tengo" marks
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as StoredHave;
-      if (parsed.weekKey === weekKey) setHave(parsed.have ?? {});
-    } catch { /* estado corrupto: se arranca de cero */ }
-  }, [weekKey]);
-
-  // Persist
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ weekKey, have } satisfies StoredHave));
-  }, [have, weekKey]);
-
-  // Ingredientes agregados a mano a la lista.
-  const [manual, setManual] = useState<ManualItem[]>([]);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(MANUAL_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as StoredManual;
-      if (parsed.weekKey === weekKey) setManual(parsed.items ?? []);
-    } catch { /* estado corrupto: se arranca de cero */ }
-  }, [weekKey]);
-  useEffect(() => {
-    localStorage.setItem(MANUAL_KEY, JSON.stringify({ weekKey, items: manual } satisfies StoredManual));
-  }, [manual, weekKey]);
+  const { have, setHave, manual, addItems, setQuantity, removeItem } = useShoppingList();
 
   const catalogById = useMemo(() => new Map(catalog.map((m) => [m.id, m])), [catalog]);
   const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
@@ -241,7 +193,7 @@ export default function Shopping() {
     const acc = new Map<string, ShoppingIngredient>();
     let count = 0;
 
-    const addIngredientEntry = (id: string, fallbackName: string, fallbackEmoji: string, source: string, product?: Product) => {
+    const addIngredientEntry = (id: string, fallbackName: string, fallbackEmoji: string, source: string, item?: ManualItem) => {
       const ing = ingredientById.get(id);
       const existing = acc.get(id);
       if (existing) {
@@ -254,9 +206,11 @@ export default function Shopping() {
         id,
         name: ing?.name ?? fallbackName,
         emoji: ing?.emoji ?? fallbackEmoji,
-        category: cat,
+        // Los productos se agrupan por súper, para saber qué comprar en cada uno.
+        category: item?.product ? storeLabel(item.product.store) : cat,
         sources: [source],
-        product,
+        product: item?.product,
+        quantity: item?.quantity,
       });
     };
 
@@ -295,7 +249,7 @@ export default function Shopping() {
     }
 
     // Ingredientes agregados a mano (una comida se expandió a sus ingredientes al elegirla).
-    for (const m of manual) addIngredientEntry(m.id, m.name, m.emoji, MANUAL_SOURCE, m.product);
+    for (const m of manual) addIngredientEntry(m.id, m.name, m.emoji, MANUAL_SOURCE, m);
 
     return {
       list: Array.from(acc.values()),
@@ -374,29 +328,8 @@ export default function Shopping() {
       }
     }
     if (picked.length === 0) return;
-    setManual((prev) => {
-      const existing = new Set(prev.map((m) => m.id));
-      return [...prev, ...picked.filter((p) => !existing.has(p.id))];
-    });
-    setHave((prev) => {
-      // Al re-agregar algo, destildarlo para que vuelva a la lista de faltantes.
-      const next = { ...prev };
-      for (const p of picked) delete next[p.id];
-      return next;
-    });
+    addItems(picked);
     toast({ title: picked.length === 1 ? "Agregado a la lista" : `${picked.length} ingredientes agregados` });
-  };
-
-  const removeManual = (id: string) => {
-    setManual((prev) => prev.filter((m) => m.id !== id));
-  };
-
-  // Buscador de productos: `query` presente = comparar precios de un ítem de la lista.
-  const [productSearch, setProductSearch] = useState<{ query?: string } | null>(null);
-  const addProduct = (p: Product) => {
-    const id = productItemId(p);
-    setManual((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, { id, name: p.name, emoji: "🛒", product: p }]));
-    toast({ title: "Agregado a la lista" });
   };
 
   const [freeText, setFreeText] = useState("");
@@ -405,12 +338,7 @@ export default function Shopping() {
     const name = raw.trim();
     if (!name) return;
     const id = `free:${normalizePantryName(name).replace(/\s+/g, "-") || Date.now()}`;
-    setManual((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, { id, name, emoji: "🛒" }]));
-    setHave((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
+    addItems([{ id, name, emoji: "🛒" }]);
   };
   const addFreeText = () => {
     addFree(freeText);
@@ -463,20 +391,18 @@ export default function Shopping() {
 
   const copyList = () => {
     const text = toBuy
-      .map((it) => `• ${it.emoji} ${it.name}`.trim())
+      .map((it) => `• ${it.emoji} ${it.name}${(it.quantity ?? 1) > 1 ? ` ×${it.quantity}` : ""}`.trim())
       .join("\n");
     navigator.clipboard.writeText(text);
     toast({ title: "Lista copiada al portapapeles" });
   };
 
-  const reset = () => {
-    setHave({});
-    localStorage.removeItem(STORAGE_KEY);
-  };
+  const reset = () => setHave({});
 
   return (
     <div className="min-h-screen bg-background">
       <TopNav />
+      <ShopTabs />
       <div className="px-4 sm:px-8 py-6 max-w-2xl mx-auto">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-1">
           Lista de supermercado
@@ -518,12 +444,8 @@ export default function Shopping() {
           )}
         </Button>
 
-        <Button variant="outline" className="w-full mb-3" onClick={() => setProductSearch({})}>
-          <Search size={16} className="mr-1.5" /> Buscar productos y precios
-        </Button>
-
         <Button variant="outline" className="w-full mb-3" onClick={() => setPickerOpen(true)}>
-          <Plus size={16} className="mr-1" /> Agregar del catálogo
+          <Plus size={16} className="mr-1" /> Agregar comida o ingrediente
         </Button>
 
         <form
@@ -551,15 +473,6 @@ export default function Shopping() {
             onSelect={(food) => addManual(food)}
             onClose={() => setPickerOpen(false)}
             title="Agregar a la lista"
-          />
-        )}
-
-        {productSearch && (
-          <ProductSearch
-            initialQuery={productSearch.query}
-            onAdd={productSearch.query ? undefined : addProduct}
-            isAdded={(p) => manualIds.has(productItemId(p))}
-            onClose={() => setProductSearch(null)}
           />
         )}
 
@@ -648,8 +561,8 @@ export default function Shopping() {
                               <span className="text-lg shrink-0">{it.emoji}</span>
                             )}
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium text-foreground truncate">
-                                {it.name}
+                              <p className={cn("font-medium text-foreground", it.product ? "line-clamp-2" : "truncate")}>
+                                {it.product ? <Link to={productPath(it.product)} className="hover:underline">{it.name}</Link> : it.name}
                                 {inPantry && (
                                   <span className="ml-2 inline-flex items-center gap-1 align-middle text-[10px] font-medium text-primary bg-primary/10 rounded-full px-1.5 py-0.5 no-underline">
                                     <Warehouse size={10} /> Don Bacilio
@@ -658,26 +571,34 @@ export default function Shopping() {
                               </p>
                               {it.product && (
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                  {[storeLabel(it.product.store), formatPrice(it.product.price), formatUnitPrice(it.product)]
+                                  {[formatPrice(it.product.price), formatUnitPrice(it.product)]
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </p>
                               )}
-                              {it.sources.length > 0 && (
+                              {it.product && !got && (
+                                <QuantityStepper
+                                  name={it.name}
+                                  quantity={it.quantity ?? 1}
+                                  onChange={(n) => setQuantity(it.id, n)}
+                                  className="mt-1.5"
+                                />
+                              )}
+                              {!it.product && it.sources.length > 0 && (
                                 <p className="text-[11px] text-muted-foreground/80 mt-0.5 italic">
                                   {it.sources.join(" · ")}
                                 </p>
                               )}
                             </div>
                             {!it.product && !got && (
-                              <button
-                                onClick={() => setProductSearch({ query: it.name })}
+                              <Link
+                                to={`/super/productos?${new URLSearchParams({ q: it.name })}`}
                                 className="shrink-0 p-1.5 rounded-full border border-border text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-colors"
                                 title="Comparar precios"
                                 aria-label={`Comparar precios de ${it.name}`}
                               >
                                 <Tag size={12} />
-                              </button>
+                              </Link>
                             )}
                             {!inPantry && (
                               <button
@@ -689,9 +610,9 @@ export default function Shopping() {
                                 <PackagePlus size={12} /> Compré
                               </button>
                             )}
-                            {isManualOnly && (
+                            {isManualOnly && (!it.product || got) && (
                               <button
-                                onClick={() => removeManual(it.id)}
+                                onClick={() => removeItem(it.id)}
                                 className="shrink-0 p-1 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors no-underline"
                                 aria-label={`Quitar ${it.name}`}
                               >

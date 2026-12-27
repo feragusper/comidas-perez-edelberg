@@ -20,7 +20,8 @@ from what's missing.
 | **Weekly menu** | `/` | Plan dinner, breakfast and snack for the week, honoring the family rules. Mixes history with AI suggestions. Drag & drop reordering, week navigation. |
 | **My meals** | `/mis-comidas` | Personal meal catalog: name, emoji icon, ingredients, tags (keto, etc.), sorting by usage. |
 | **Don Bacilio** (pantry) | `/don-bacilio` | Track what's at home; ask the AI what to cook from it. |
-| **Shopping** | `/super` | Shopping list generated from the menu, grouped by category, with checkoff and copy-to-clipboard. Product search with photos and price per kg/l across supermarkets. |
+| **Shopping** | `/super` | Shopping list generated from the menu, grouped by category, with checkoff and copy-to-clipboard. Products picked from the catalog keep photo, price and quantity. |
+| **Products** | `/super/productos` | Catalog of every enabled supermarket in one store: shared aisles (`src/lib/departments.ts`), search, sort by price per kg/l, and a product page with cheaper alternatives. |
 | **Reports** | `/reportes` | Usage analytics: most-used meals, keto ratio, weekly trends (charts). |
 | **Settings** | `/ajustes` | Toggle the planning rules that auto-fill slots (our lunch = previous dinner, Nico's lunch/dinner source) and the supermarkets to search. Stored per env in `app_settings`. |
 | **Auth** | `/auth` | Email/Google login (allow-list gated). |

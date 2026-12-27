@@ -4,9 +4,10 @@
 import { get, sample, sleep, unitPrice, parseEuro } from "./lib.mjs";
 
 const BASE = "https://www.supermercadosmas.com";
-const FOOD = [
+const TOP_LEVEL = [
   "frutas", "verduras-hortalizas", "carnes-aves", "pescados-mariscos", "charcuteria-quesos",
   "panaderia-bolleria-pasteleria", "alimentacion", "lacteos-sustitutivos", "congelados-helados",
+  "bebidas", "bebe", "drogueria-limpieza", "hogar", "belleza-higiene", "parafarmacia", "mascotas",
 ];
 
 const ENTITIES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
@@ -16,12 +17,12 @@ const decode = (s) =>
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&([a-z]+);/g, (m, n) => ENTITIES[n] ?? m);
 
-/** Leaf food categories. Products also live in the sitemap, but always carry an image. */
+/** Leaf categories. Products also live in the sitemap, but always carry an image. */
 export function leafCategories(sitemapXml) {
   const urls = [...sitemapXml.matchAll(/<url>(.*?)<\/url>/gs)]
     .filter(([, body]) => !body.includes("<image:image>"))
     .map(([, body]) => body.match(/<loc>([^<]+)/)?.[1])
-    .filter((u) => u?.endsWith("/") && FOOD.includes(u.slice(BASE.length + 1).split("/")[0]));
+    .filter((u) => u?.endsWith("/") && TOP_LEVEL.includes(u.slice(BASE.length + 1).split("/")[0]));
   return urls.filter((u) => !urls.some((other) => other !== u && other.startsWith(u)));
 }
 

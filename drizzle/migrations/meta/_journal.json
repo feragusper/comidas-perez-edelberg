@@ -8,6 +8,13 @@
       "when": 1797846192037,
       "tag": "0000_apply_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798378404321,
+      "tag": "0001_supermarket_products",
+      "breakpoints": true
     }
   ]
 }

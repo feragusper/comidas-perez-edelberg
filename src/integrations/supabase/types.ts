@@ -216,6 +216,68 @@ export type Database = {
         }
         Relationships: []
       }
+      products: {
+        Row: {
+          category: string
+          image_url: string | null
+          name: string
+          price: number
+          product_id: string
+          search_text: string
+          store: string
+          synced_at: string
+          unit: string | null
+          unit_price: number | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          image_url?: string | null
+          name: string
+          price: number
+          product_id: string
+          search_text: string
+          store: string
+          synced_at: string
+          unit?: string | null
+          unit_price?: number | null
+          url?: string | null
+        }
+        Update: {
+          category?: string
+          image_url?: string | null
+          name?: string
+          price?: number
+          product_id?: string
+          search_text?: string
+          store?: string
+          synced_at?: string
+          unit?: string | null
+          unit_price?: number | null
+          url?: string | null
+        }
+        Relationships: []
+      }
+      store_syncs: {
+        Row: {
+          product_count: number
+          store: string
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          product_count: number
+          store: string
+          synced_at: string
+        }
+        Update: {
+          product_count?: number
+          store?: string
+          synced_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

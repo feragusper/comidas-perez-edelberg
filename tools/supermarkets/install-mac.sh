@@ -22,7 +22,7 @@ NODE="$(command -v node)" || { echo "Node is required"; exit 1; }
 
 # Copies, so switching branches in the repo never breaks the job.
 mkdir -p "$APP" "$HOME/Library/LaunchAgents"
-cp "$HERE"/{lib,mas,mercadona,sync}.mjs "$APP/"
+cp "$HERE"/{lib,mas,mercadona,aldi,sync}.mjs "$APP/"
 grep '^VITE_SUPABASE_URL=' "$HERE/../../.env" > "$APP/env"
 
 if ! security find-generic-password -s "$SERVICE" >/dev/null 2>&1; then

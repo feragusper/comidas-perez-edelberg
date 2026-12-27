@@ -1,7 +1,8 @@
 /** Supermercados con catálogo sincronizado (ver tools/supermarkets). */
 export const STORES = [
-  { id: "mercadona", label: "Mercadona" },
-  { id: "mas", label: "Súper MAS" },
+  { id: "mercadona", label: "Mercadona", logo: "/stores/mercadona.svg" },
+  { id: "mas", label: "Súper MAS", logo: "/stores/mas.svg" },
+  { id: "aldi", label: "Aldi", logo: "/stores/aldi.png" },
 ] as const;
 
 export type StoreId = (typeof STORES)[number]["id"];

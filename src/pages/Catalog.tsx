@@ -11,7 +11,7 @@ import { useShoppingList } from "@/hooks/useShoppingList";
 import { useStorePrefs } from "@/hooks/useStorePrefs";
 import { DEPARTMENTS, aisleOf, departmentById } from "@/lib/departments";
 import { interleaveStores, rankProducts, sortProducts, type Product, type ProductSort } from "@/lib/productSearch";
-import { storeLabel } from "@/lib/stores";
+import { STORES, storeLabel, type StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
 
 const PAGE = 48;
@@ -50,7 +50,9 @@ export default function Catalog() {
   const shown = Number(params.get("ver")) || PAGE;
 
   const { enabled, loading: prefsLoading } = useStorePrefs();
-  const store = enabled.find((s) => s === params.get("super"));
+  /** Súper elegidos en el filtro; ninguno = todos. */
+  const picked = params.get("super") ?? "";
+  const stores = useMemo(() => enabled.filter((s) => picked.split(",").includes(s)), [enabled, picked]);
   const syncs = useStoreSyncs();
   const list = useShoppingList();
 
@@ -69,6 +71,15 @@ export default function Catalog() {
     return `/super/productos?${next}`;
   };
 
+  const replaceWith = (changes: Record<string, string | undefined>) =>
+    setParams(hrefWith(changes).split("?")[1], { replace: true });
+
+  const toggleStore = (id: StoreId) => {
+    const next = enabled.filter((s) => (s === id) !== stores.includes(s));
+    // Todos prendidos es lo mismo que no filtrar.
+    replaceWith({ super: next.length === enabled.length ? undefined : next.join(",") });
+  };
+
   const onType = (value: string) => {
     const next = new URLSearchParams(params);
     for (const k of ["ver", "pasillo", "seccion"]) next.delete(k);
@@ -81,8 +92,8 @@ export default function Catalog() {
   const { settledQuery, products: found } = search;
   const inStore = useMemo(() => {
     const base = searching ? rankProducts(settledQuery, found, sort) : browse.products;
-    return store ? base.filter((p) => p.store === store) : base;
-  }, [searching, settledQuery, found, sort, browse.products, store]);
+    return stores.length > 0 ? base.filter((p) => stores.some((s) => s === p.store)) : base;
+  }, [searching, settledQuery, found, sort, browse.products, stores]);
 
   const perDepartment = useMemo(() => countBy(inStore, (p) => aisleOf(p)?.department.id), [inStore]);
   const inDepartment = useMemo(
@@ -234,26 +245,38 @@ export default function Catalog() {
                 </ChipRow>
               )}
 
-              <div className="mb-4 flex items-center gap-2">
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                {enabled.length > 1 && (
+                  <div role="group" aria-label="Filtrar por supermercado" className="flex flex-wrap gap-2">
+                    {STORES.filter((s) => enabled.includes(s.id)).map((s) => {
+                      const active = stores.includes(s.id);
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => toggleStore(s.id)}
+                          aria-pressed={active}
+                          aria-label={s.label}
+                          title={s.label}
+                          className={cn(
+                            "grid h-11 min-w-[4.5rem] place-items-center rounded-xl border-2 bg-white px-3 transition",
+                            active ? "border-primary" : "border-border hover:border-primary/40",
+                            stores.length > 0 && !active && "opacity-50 hover:opacity-100"
+                          )}
+                        >
+                          <img src={s.logo} alt="" className="max-h-7 max-w-[6rem] object-contain" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <select
                   value={sort}
-                  onChange={(e) => setParams(new URL(hrefWith({ orden: e.target.value }), location.origin).search, { replace: true })}
+                  onChange={(e) => replaceWith({ orden: e.target.value })}
                   aria-label="Orden"
-                  className="h-9 min-w-0 flex-1 rounded-full border sm:flex-none border-border bg-card px-3 text-sm text-foreground"
+                  className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
                 >
                   {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
-                {enabled.length > 1 && (
-                  <select
-                    value={store ?? ""}
-                    onChange={(e) => setParams(new URL(hrefWith({ super: e.target.value }), location.origin).search, { replace: true })}
-                    aria-label="Supermercado"
-                    className="h-9 min-w-0 flex-1 rounded-full border sm:flex-none border-border bg-card px-3 text-sm text-foreground"
-                  >
-                    <option value="">Todos los súper</option>
-                    {enabled.map((s) => <option key={s} value={s}>{storeLabel(s)}</option>)}
-                  </select>
-                )}
               </div>
 
               {message ? (

@@ -1,6 +1,6 @@
 // Reads store catalogs and uploads them to the sync-products edge function.
 //
-//   node --env-file=.env tools/supermarkets/sync.mjs mercadona mas
+//   node --env-file=.env tools/supermarkets/sync.mjs mercadona mas aldi
 //     --dry-run    read only, upload nothing
 //     --pages N    read only N evenly spread categories (implies --dry-run)
 //     --cached     upload the last catalogs saved in out/ instead of reading the stores
@@ -10,6 +10,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { sleep } from "./lib.mjs";
+import { readAldi } from "./aldi.mjs";
 import { readMas } from "./mas.mjs";
 import { readMercadona } from "./mercadona.mjs";
 
@@ -17,6 +18,7 @@ const BATCH = 400;
 const READERS = {
   mercadona: (pages) => readMercadona({ warehouse: process.env.MERCADONA_WH || "svq1", pages }),
   mas: (pages) => readMas({ pages }),
+  aldi: (pages) => readAldi({ pages }),
 };
 
 const { values: opts, positionals: stores } = parseArgs({

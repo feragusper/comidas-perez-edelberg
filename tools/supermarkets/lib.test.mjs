@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sample, unitPrice } from "./lib.mjs";
+import * as aldi from "./aldi.mjs";
 import { leafCategories, parsePage } from "./mas.mjs";
 import { parseCategory } from "./mercadona.mjs";
 
@@ -44,4 +45,34 @@ test("Mercadona category is flattened", () => {
   const [p] = parseCategory(json);
   assert.equal(p.price, 4.86);
   assert.deepEqual(p.unitPrice, { price: 0.81, unit: "l" });
+});
+
+test("Aldi leaves skip parents and brands, and leave campaigns for last", () => {
+  const xml = ["verano/helados", "carne", "carne/cerdo", "marcas/bio"]
+    .map((p) => `<loc>https://www.aldi.es/productos/${p}.html</loc>`).join("");
+  assert.deepEqual(aldi.leafCategories(xml), ["carne/cerdo", "verano/helados"]);
+});
+
+test("Aldi page yields products with published or computed unit price", () => {
+  const hit = (extra) => ({ objectID: "1", productSlug: "leche-1", name: "Leche", brandName: "MILSANI®", salesUnit: "1 l unidad", currentPrice: { priceValue: 1.03 }, ...extra });
+  const hits = [
+    hit({ assets: [{ type: "primary", url: "https://x/a b.png" }] }),
+    hit({ objectID: "2", salesUnit: "340 g unidad", currentPrice: { priceValue: 0.92, basePrice: [{ basePriceValue: 2.71, basePriceScale: "kg" }] } }),
+    hit({ objectID: "5", name: "Yogur", salesUnit: "pack de 8 x 125 g", currentPrice: { priceValue: 1.5 } }),
+    hit({ objectID: "6", name: "Melón", brandName: undefined, salesUnit: "precio kg (a granel)", currentPrice: { priceValue: 1.49 } }),
+    hit({ objectID: "7", name: "Café", salesUnit: "pack de 10 cápsulas", currentPrice: { priceValue: 2, basePrice: [{ basePriceValue: 0.2, basePriceScale: "cápsula" }] } }),
+    hit({ objectID: "3", isComingSoon: true }),
+    hit({ objectID: "4", currentPrice: undefined }),
+  ];
+  const data = { props: { pageProps: { algoliaState: { initialResults: { index: { results: [{ hits, nbHits: 7 }] } } } } } };
+  const { products, partial } = aldi.parsePage(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>`, "lacteos");
+  assert.equal(partial, false);
+  assert.deepEqual(products.map((p) => [p.name, p.unitPrice]), [
+    ["Leche MILSANI, 1 l", { price: 1.03, unit: "l" }],
+    ["Leche MILSANI, 340 g", { price: 2.71, unit: "kg" }],
+    ["Yogur MILSANI, pack de 8 x 125 g", { price: 1.5, unit: "kg" }],
+    ["Melón, a granel", { price: 1.49, unit: "kg" }],
+    ["Café MILSANI, pack de 10 cápsulas", { price: 0.2, unit: "ud" }],
+  ]);
+  assert.match(products[0].image, /^https:\/\/x\/a%20b\.png\?.*width=360/);
 });

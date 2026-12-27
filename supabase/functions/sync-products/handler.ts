@@ -1,6 +1,6 @@
 // Request handling for sync-products, kept free of Deno APIs so it can be tested with vitest.
 
-export const STORES = ["mercadona", "mas"];
+export const STORES = ["mercadona", "mas", "aldi"];
 const MAX_BATCH = 500;
 /** A sync smaller than this share of the previous one is treated as a broken read. */
 const MIN_SHARE = 0.5;

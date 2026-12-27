@@ -5,7 +5,7 @@ Reads store catalogs (name, photo, price, price per kg/l/unit) and uploads them 
 
 | Store | Runs on | When |
 |---|---|---|
-| Mercadona | GitHub Actions (`sync-prices.yml`) | Every night |
+| Mercadona, Aldi | GitHub Actions (`sync-prices.yml`) | Every night |
 | Supermercados MAS | The Mac (`install-mac.sh`) | Mondays 10:00 |
 
 MAS answers 403 to GitHub's servers. The sync does not work around blocks, and it follows the
@@ -30,7 +30,9 @@ and only if the new catalog has at least half as many products as the previous o
 ## Adding a store
 
 Write a reader returning `{ products, pages, truncated }`, then register it in `sync.mjs`,
-`STORES` in `supabase/functions/sync-products/handler.ts`, and `src/lib/stores.ts`. Map its
+`STORES` in `supabase/functions/sync-products/handler.ts`, and `src/lib/stores.ts` (with a logo in `public/stores/`). Map its
 categories to the shared aisles in `src/lib/departments.ts`; unmapped ones only show up in search.
+
+The edge function rejects unknown stores, so redeploy `sync-products` before the first sync.
 
 Tests: `node --test tools/supermarkets/lib.test.mjs`

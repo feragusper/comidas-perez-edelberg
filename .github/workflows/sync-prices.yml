@@ -1,6 +1,6 @@
 name: Sync supermarket prices
 
-# Mercadona only: Supermercados MAS refuses GitHub's servers, so it syncs from the Mac
+# Mercadona and Aldi: Supermercados MAS refuses GitHub's servers, so it syncs from the Mac
 # (see tools/supermarkets/README.md).
 on:
   schedule:
@@ -15,7 +15,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  mercadona:
+  sync:
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [mercadona, aldi]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -26,10 +30,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Sync Mercadona
+      - name: Sync ${{ matrix.store }}
         run: |
           if [ -z "$SYNC_TOKEN" ]; then
             echo "::warning::SYNC_TOKEN secret is not set, skipping the sync"
             exit 0
           fi
-          node --env-file=.env tools/supermarkets/sync.mjs mercadona
+          node --env-file=.env tools/supermarkets/sync.mjs ${{ matrix.store }}

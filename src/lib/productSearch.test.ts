@@ -49,8 +49,8 @@ it("formatea el precio por unidad", () => {
 });
 
 it("los súper arrancan prendidos y respetan lo guardado", () => {
-  expect(normalizeStorePrefs(undefined)).toEqual({ mercadona: true, mas: true });
-  expect(normalizeStorePrefs({ mas: false, otro: true })).toEqual({ mercadona: true, mas: false });
+  expect(normalizeStorePrefs(undefined)).toEqual({ mercadona: true, mas: true, aldi: true });
+  expect(normalizeStorePrefs({ mas: false, otro: true })).toEqual({ mercadona: true, mas: false, aldi: true });
 });
 
 it("en una búsqueda la comida va antes que lo que no es comida", () => {
